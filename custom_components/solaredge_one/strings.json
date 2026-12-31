@@ -78,7 +78,9 @@
       "invalid_redirect_uri": "Use an HTTPS address on a domain name (not an IP address), or http://localhost.",
       "invalid_redirect_url": "That address doesn't contain an authorization code (`code=`).",
       "site_not_found": "SolarEdge has no site with that ID.",
-      "site_not_authorized": "This sign-in wasn't granted access to that site. Use the site ID you approved."
+      "site_not_authorized": "This sign-in wasn't granted access to that site. Use the site ID you approved.",
+      "rate_limited": "SolarEdge is temporarily limiting API requests. Wait a moment and try again.",
+      "no_credits": "Your SolarEdge API credit balance is exhausted. Add credits or wait for the quota to reset, then try again."
     },
     "abort": {
       "already_configured": "This site is already configured.",

@@ -72,6 +72,20 @@ SITE_DEVICE_TYPES = (
 )
 
 
+def _log_solar_edge_error(operation: str, site_id: int, err: SolarEdgeError) -> None:
+    """Log detailed API failure fields at debug level."""
+    LOGGER.debug(
+        "%s failed for site %s: type=%s status=%s retry_after=%s payload=%r message=%s",
+        operation,
+        site_id,
+        type(err).__name__,
+        getattr(err, "status", None),
+        getattr(err, "retry_after", None),
+        getattr(err, "payload", None),
+        err,
+    )
+
+
 def _is_ev_charger(device: Device) -> bool:
     """Return whether an inventory device is an EV charger."""
     device_type = (device.type or "").upper()
@@ -170,15 +184,13 @@ async def async_setup_entry(
             site = await client.get_site_details(site_id)
             site_success = site is not None
         except SolarEdgeError as err:
-            LOGGER.debug("Could not fetch site details for site %s: %s", site_id, err)
+            _log_solar_edge_error("Site details fetch", site_id, err)
 
         try:
             devices = await get_site_inventory(client, site_id)
             devices_success = True
         except SolarEdgeError as err:
-            LOGGER.debug(
-                "Could not fetch device inventory for site %s: %s", site_id, err
-            )
+            _log_solar_edge_error("Device inventory fetch", site_id, err)
 
         if site_success and devices_success:
             await save_inventory(
