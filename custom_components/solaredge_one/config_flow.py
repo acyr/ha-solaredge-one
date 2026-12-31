@@ -12,11 +12,13 @@ import voluptuous as vol
 from aiohttp import ClientError
 from aiosolaredge_one import (
     Site,
+    SolarEdgeApiError,
     SolarEdgeAuthError,
     SolarEdgeConnectionError,
     SolarEdgeError,
     SolarEdgeNotFoundError,
     SolarEdgeOneClient,
+    SolarEdgeRateLimitError,
 )
 from homeassistant.config_entries import (
     SOURCE_REAUTH,
@@ -136,6 +138,31 @@ PASTE_SCHEMA = vol.Schema(
 )
 
 
+def _api_error_to_form_error(err: SolarEdgeApiError) -> str:
+    """Map SolarEdge API failures that need a more useful config-flow message."""
+    if isinstance(err, SolarEdgeRateLimitError):
+        return "rate_limited"
+    if err.status == 402:
+        return "no_credits"
+    payload = str(err.payload).lower()
+    if any(term in payload for term in ("credit", "quota")):
+        return "no_credits"
+    return "unknown"
+
+
+def _log_solar_edge_error(operation: str, err: SolarEdgeError) -> None:
+    """Log detailed API failure fields at debug level."""
+    LOGGER.debug(
+        "%s failed: type=%s status=%s retry_after=%s payload=%r message=%s",
+        operation,
+        type(err).__name__,
+        getattr(err, "status", None),
+        getattr(err, "retry_after", None),
+        getattr(err, "payload", None),
+        err,
+    )
+
+
 class SolarEdgeOneConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
     """Handle a config flow for SolarEdge ONE.
 
@@ -188,11 +215,21 @@ class SolarEdgeOneConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
                 self._auth[CONF_ACCOUNT_KEY] = user_input[CONF_ACCOUNT_KEY]
             try:
                 sites = await self._fetch_sites(self._auth)
-            except SolarEdgeAuthError:
-                errors["base"] = "invalid_auth"
-            except SolarEdgeConnectionError:
+            except SolarEdgeAuthError as err:
+                _log_solar_edge_error("Fleet site list validation", err)
+                errors["base"] = (
+                    "no_credits"
+                    if _api_error_to_form_error(err) == "no_credits"
+                    else "invalid_auth"
+                )
+            except SolarEdgeConnectionError as err:
+                _log_solar_edge_error("Fleet site list validation", err)
                 errors["base"] = "cannot_connect"
-            except SolarEdgeError:
+            except (SolarEdgeRateLimitError, SolarEdgeApiError) as err:
+                _log_solar_edge_error("Fleet site list validation", err)
+                errors["base"] = _api_error_to_form_error(err)
+            except SolarEdgeError as err:
+                _log_solar_edge_error("Fleet site list validation", err)
                 errors["base"] = "unknown"
             else:
                 configured = self._configured_site_ids()
@@ -349,7 +386,12 @@ class SolarEdgeOneConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
                 )
             token["expires_in"] = int(token["expires_in"])
         except (ClientError, TimeoutError, KeyError, ValueError) as err:
-            LOGGER.warning("SolarEdge token exchange failed: %s", err)
+            LOGGER.warning(
+                "SolarEdge token exchange failed: type=%s status=%s message=%s",
+                type(err).__name__,
+                getattr(err, "status", None),
+                err,
+            )
             self._oauth_error = "oauth_failed"
             return await self.async_step_paste()
         token["expires_at"] = time.time() + token["expires_in"]
@@ -383,13 +425,24 @@ class SolarEdgeOneConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
             site_id = int(user_input[CONF_SITE_ID])
             try:
                 site = await self._oauth_client().get_site_details(site_id)
-            except SolarEdgeNotFoundError:
+            except SolarEdgeNotFoundError as err:
+                _log_solar_edge_error(f"OAuth site validation ({site_id})", err)
                 errors["base"] = "site_not_found"
-            except SolarEdgeAuthError:
-                errors["base"] = "site_not_authorized"
-            except SolarEdgeConnectionError:
+            except SolarEdgeAuthError as err:
+                _log_solar_edge_error(f"OAuth site validation ({site_id})", err)
+                errors["base"] = (
+                    "no_credits"
+                    if _api_error_to_form_error(err) == "no_credits"
+                    else "site_not_authorized"
+                )
+            except SolarEdgeConnectionError as err:
+                _log_solar_edge_error(f"OAuth site validation ({site_id})", err)
                 errors["base"] = "cannot_connect"
-            except SolarEdgeError:
+            except (SolarEdgeRateLimitError, SolarEdgeApiError) as err:
+                _log_solar_edge_error(f"OAuth site validation ({site_id})", err)
+                errors["base"] = _api_error_to_form_error(err)
+            except SolarEdgeError as err:
+                _log_solar_edge_error(f"OAuth site validation ({site_id})", err)
                 errors["base"] = "unknown"
             else:
                 data = {
@@ -472,11 +525,21 @@ class SolarEdgeOneConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
             merged = {**self._auth, **user_input}
             try:
                 await self._fetch_sites(merged)
-            except SolarEdgeAuthError:
-                errors["base"] = "invalid_auth"
-            except SolarEdgeConnectionError:
+            except SolarEdgeAuthError as err:
+                _log_solar_edge_error("Fleet reauthentication validation", err)
+                errors["base"] = (
+                    "no_credits"
+                    if _api_error_to_form_error(err) == "no_credits"
+                    else "invalid_auth"
+                )
+            except SolarEdgeConnectionError as err:
+                _log_solar_edge_error("Fleet reauthentication validation", err)
                 errors["base"] = "cannot_connect"
-            except SolarEdgeError:
+            except (SolarEdgeRateLimitError, SolarEdgeApiError) as err:
+                _log_solar_edge_error("Fleet reauthentication validation", err)
+                errors["base"] = _api_error_to_form_error(err)
+            except SolarEdgeError as err:
+                _log_solar_edge_error("Fleet reauthentication validation", err)
                 errors["base"] = "unknown"
             else:
                 return self.async_update_reload_and_abort(

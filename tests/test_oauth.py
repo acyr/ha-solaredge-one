@@ -11,9 +11,11 @@ import pytest
 from aiosolaredge_one import (
     OAUTH2_TOKEN_URL,
     Site,
+    SolarEdgeApiError,
     SolarEdgeAuthError,
     SolarEdgeConnectionError,
     SolarEdgeNotFoundError,
+    SolarEdgeRateLimitError,
 )
 from homeassistant import config_entries
 from homeassistant.components.application_credentials import (
@@ -324,6 +326,8 @@ async def test_oauth_duplicate_oauth_site_aborts(
         (SolarEdgeNotFoundError("nope"), "site_not_found"),
         (SolarEdgeAuthError("denied"), "site_not_authorized"),
         (SolarEdgeConnectionError("down"), "cannot_connect"),
+        (SolarEdgeRateLimitError("rate"), "rate_limited"),
+        (SolarEdgeApiError("no credits", status=402), "no_credits"),
     ],
 )
 async def test_oauth_site_step_errors(

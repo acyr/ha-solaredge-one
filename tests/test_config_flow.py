@@ -7,9 +7,11 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from aiosolaredge_one import (
     Site,
+    SolarEdgeApiError,
     SolarEdgeAuthError,
     SolarEdgeConnectionError,
     SolarEdgeError,
+    SolarEdgeRateLimitError,
 )
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
@@ -105,6 +107,8 @@ async def test_user_flow_multi_site(hass: HomeAssistant) -> None:
     [
         (SolarEdgeAuthError("bad"), "invalid_auth"),
         (SolarEdgeConnectionError("down"), "cannot_connect"),
+        (SolarEdgeRateLimitError("rate"), "rate_limited"),
+        (SolarEdgeApiError("no credits", status=402), "no_credits"),
         (SolarEdgeError("boom"), "unknown"),
     ],
 )
@@ -211,6 +215,8 @@ async def test_reauth_flow_updates_credentials(hass: HomeAssistant) -> None:
     [
         (SolarEdgeAuthError("bad"), "invalid_auth"),
         (SolarEdgeConnectionError("down"), "cannot_connect"),
+        (SolarEdgeRateLimitError("rate"), "rate_limited"),
+        (SolarEdgeApiError("no credits", status=402), "no_credits"),
         (SolarEdgeError("boom"), "unknown"),
     ],
 )
