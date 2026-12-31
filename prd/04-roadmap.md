@@ -95,15 +95,14 @@ concentrated in Phase 0; later phases run on fixtures.
       blocked on the device-telemetry v2 paths (only inventory is confirmed).
 - **DoD:** ✅ device tree correct; alerts reflect fixtures; diagnostics redacted.
 
-## Phase 6 — Polish & release  ✅ DONE (external `brands` + full i18n deferred)
+## Phase 6 — Polish & release  ✅ DONE (full i18n deferred)
 - [x] Repo `README.md` — install, config, options, entities, **plus the Gold
       `docs-*` sections**: supported devices, data-update model, use cases,
       example automations, known limitations, troubleshooting, removal.
       `codeowners` set in the manifest.
 - [x] Options flow for the core tunables (budget / calls-per-minute / safety).
 - [x] Quality-scale audit — see [06-quality-scale.md](06-quality-scale.md).
-      Bronze/Silver effectively met (Bronze pending only external `brands`
-      assets); Gold largely met; Platinum met (`async` lib, injected websession,
+      Bronze/Silver effectively met; Gold largely met; Platinum met (`async` lib, injected websession,
       `mypy --strict` in CI). `PARALLEL_UPDATES = 0`, `icons.json`, and mypy in
       CI added here.
 - [x] `config_flow.py` at 100% coverage; overall ~97% (above the 95% target).

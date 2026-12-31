@@ -59,7 +59,7 @@ ci.yml`) runs ruff + pytest on 3.13 with the pinned library from PyPI.
 > `../solaredge-v2/.venv-test` serves both repos; the bootstrap script's local
 > `./.venv` is the portable, machine-agnostic equivalent — use whichever exists.
 `.github/workflows/validate.yml` runs **hassfest + the HACS action** (both must
-stay green; HACS currently has `ignore: brands` until a brands-icon PR lands).
+stay green).
 
 ## Code map (`custom_components/solaredge_one/`)
 
@@ -152,9 +152,8 @@ HACS installs from GitHub releases; hassfest/HACS validation run on push/PR.
   shape can be captured and the parser refined.
 - **Still blocked (need real v2 API paths):** per-inverter *live* telemetry,
   per-optimizer/panel entities — these paths 404'd in probing.
-- **Open tasks:** brands-icon PR to `home-assistant/brands` (needs 256×256 &
-  512×512 PNGs, then drop `ignore: brands` in validate.yml); `hacs/default`
-  listing PR; full non-en translations; quality-scale audit.
+- **Open tasks:** `hacs/default` listing PR; full non-en translations;
+  quality-scale audit.
 
 ## Security
 

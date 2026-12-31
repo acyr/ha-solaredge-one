@@ -29,6 +29,3 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # Brand icons live in home-assistant/brands; until that PR is merged
-          # the brands check would fail. Remove this ignore once merged.
-          ignore: brands

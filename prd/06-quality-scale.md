@@ -8,11 +8,9 @@ Self-assessment against the HA [Integration Quality Scale](https://developers.ho
 - **exempt** — genuinely not applicable to a read-only cloud-polling integration
   (with the reason).
 
-We deliberately **do not** set the `quality_scale` field in `manifest.json` yet:
-the Bronze `brands` rule requires assets merged into
-[home-assistant/brands](https://github.com/home-assistant/brands), which is an
-external PR that can't be completed from this repo. Once that lands, Bronze is
-fully green and the tier can be declared.
+We deliberately **do not** set the `quality_scale` field in `manifest.json` yet.
+The integration ships local brand assets in `brand/`, completing the Bronze
+`brands` rule. The remaining release setup can be completed separately.
 
 > This audit lives as Markdown rather than a `quality_scale.yaml` because that
 > file is validated by hassfest only for core integrations; shipping it in a
@@ -23,13 +21,12 @@ fully green and the tier can be declared.
 
 | Tier | done | todo | exempt |
 |------|-----:|-----:|-------:|
-| Bronze | 15 | 1 (`brands`, external) | 2 |
+| Bronze | 16 | 0 | 2 |
 | Silver | 9 | 0 | 1 |
 | Gold | 14 | 4 | 3 |
 | Platinum | 3 | 0 | 0 |
 
-Bronze and Silver are effectively met (Bronze pending only the external `brands`
-assets). Gold is largely met; the remaining gaps are device-lifecycle and
+Bronze and Silver are effectively met. Gold is largely met; the remaining gaps are device-lifecycle and
 translated-exception work. Platinum is met.
 
 ## Bronze
@@ -38,7 +35,7 @@ translated-exception work. Platinum is met.
 |------|--------|-------|
 | action-setup | exempt | Read-only integration — registers no service actions. |
 | appropriate-polling | done | Adaptive coordinator interval, credit-budget aware. |
-| brands | todo | **External** — needs 256²/512² PNGs merged into home-assistant/brands. |
+| brands | done | Local `brand/icon.png`, `brand/icon@2x.png`, `brand/logo.png`, and `brand/logo@2x.png` assets. |
 | common-modules | done | Coordinator in `coordinator.py`, base entities in `entity.py`. |
 | config-flow | done | UI config flow with plan-type/token, Fleet site picker. |
 | config-flow-test-coverage | done | `config_flow.py` at 100% line coverage. |
@@ -106,9 +103,8 @@ translated-exception work. Platinum is met.
 
 ## Path to close the remaining gaps
 
-1. **brands** (Bronze) — produce logo/icon PNGs, PR to home-assistant/brands,
-   then remove `ignore: brands` from `validate.yml` and set `quality_scale` in
-   the manifest.
+1. Set `quality_scale: "bronze"` in the manifest after the remaining release
+   metadata is complete.
 2. **dynamic-devices** + **stale-devices** (Gold) — re-fetch the `/devices`
    inventory periodically and add/remove devices from the registry on change.
 3. **reconfiguration-flow** (Gold) — add `async_step_reconfigure` to change the
